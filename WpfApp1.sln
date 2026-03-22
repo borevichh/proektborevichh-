@@ -1,0 +1,85 @@
+using System.IO;
+using System.Text.Json;
+using WpfApp1.Models;
+
+namespace WpfApp1;
+
+public class Databasehelper
+{
+    private readonly string _filePath;
+    private readonly JsonSerializerOptions _jsonOptions = new()
+    {
+        WriteIndented = true
+    };
+
+    public Databasehelper()
+    {
+        string appFolder = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "StudyTrack");
+
+        Directory.CreateDirectory(appFolder);
+        _filePath = Path.Combine(appFolder, "tasks.json");
+    }
+
+    public List<TaskItem> LoadTasks()
+    {
+        try
+        {
+            if (!File.Exists(_filePath))
+            {
+                var demoTasks = CreateDemoTasks();
+                SaveTasks(demoTasks);
+                return demoTasks;
+            }
+
+            string json = File.ReadAllText(_filePath);
+            var tasks = JsonSerializer.Deserialize<List<TaskItem>>(json, _jsonOptions);
+            return tasks ?? new List<TaskItem>();
+        }
+        catch
+        {
+            return new List<TaskItem>();
+        }
+    }
+
+    public void SaveTasks(List<TaskItem> tasks)
+    {
+        string json = JsonSerializer.Serialize(tasks, _jsonOptions);
+        File.WriteAllText(_filePath, json);
+    }
+
+    private static List<TaskItem> CreateDemoTasks()
+    {
+        return new List<TaskItem>
+        {
+            new()
+            {
+                Subject = "programming",
+                Title = "finish lab report",
+                Priority = "High",
+                Status = "In progress",
+                DueDate = DateTime.Today.AddDays(2),
+                Notes = "check examples and screenshots"
+            },
+            new()
+            {
+                Subject = "english",
+                Title = "learn irregular verbs",
+                Priority = "Medium",
+                Status = "Planned",
+                DueDate = DateTime.Today.AddDays(4),
+                Notes = "repeat 2 lists"
+            },
+            new()
+            {
+                Subject = "math",
+                Title = "solve practice tasks",
+                Priority = "Low",
+                Status = "Done",
+                DueDate = DateTime.Today.AddDays(-1),
+                Notes = "completed in notebook"
+            }
+        };
+    }
+}
